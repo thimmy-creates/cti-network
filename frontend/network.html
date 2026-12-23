@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Network · CTI Network</title>
+  <meta name="description" content="How CTI Network works: contracts, IPFS custody, quorum validation and privacy primitives." />
+  <meta name="theme-color" content="#0F0C0A" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="CTI Network" />
+  <meta property="og:title" content="Network · CTI Network" />
+  <meta property="og:description" content="How CTI Network works: contracts, IPFS custody, quorum validation and privacy primitives." />
+  <meta property="og:image" content="assets/preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="CTI Network — threat intelligence validated by quorum" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Network · CTI Network" />
+  <meta name="twitter:description" content="How CTI Network works: contracts, IPFS custody, quorum validation and privacy primitives." />
+  <meta name="twitter:image" content="assets/preview.png" />
+  <meta name="twitter:image:alt" content="CTI Network — threat intelligence validated by quorum" />
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.1/dist/ethers.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="assets/tailwind.css" />
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+
+<body class="app-shell bg-base text-ink font-sans antialiased p-4 sm:p-6 lg:p-8 flex flex-col gap-4 sm:gap-6">
+  <!-- Top Nav Pills -->
+        <header class="relative z-30 flex w-full max-w-full items-center justify-between gap-2">
+    <a href="index.html" class="flex shrink-0 items-center gap-2 rounded-full bg-panel px-4 py-3 shadow-soft transition-colors hover:bg-raised sm:px-6" aria-label="CTI Network home">
+      <svg class="h-5 w-5 shrink-0 text-amber sm:h-6 sm:w-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="10" stroke="currentColor" stroke-width="2"/>
+        <path d="M7 12L10 15L17 8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="hidden font-display text-sm font-bold uppercase tracking-tight text-ink sm:block sm:text-lg">CTI Network</span>
+    </a>
+    <div class="flex min-w-0 shrink items-center gap-2">
+      <!-- Wallet dropdown -->
+      <div id="walletContainer" class="relative min-w-0 shrink">
+        <button id="connectBtn" type="button" aria-haspopup="true" aria-expanded="false" class="btn btn-primary min-w-0 px-3.5 py-3 text-[11px] sm:px-6 sm:text-xs">
+          <span id="connectBtnText">Connect Wallet</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div id="walletDropdown" class="popover absolute right-0 z-50 mt-2 hidden w-64 rounded-xl p-4">
+          <div class="flex flex-col gap-3">
+            <div>
+              <div class="mb-1 font-mono text-[10px] uppercase tracking-wider text-faint">Wallet</div>
+              <div id="dd-addr" class="break-anywhere font-mono text-sm text-ink">--</div>
+            </div>
+            <div>
+              <div class="mb-1 font-mono text-[10px] uppercase tracking-wider text-faint">Role</div>
+              <div id="dd-role" class="font-mono text-sm text-teal">--</div>
+            </div>
+            <div>
+              <div class="mb-1 font-mono text-[10px] uppercase tracking-wider text-faint">Balance</div>
+              <div id="dd-balance" class="font-mono text-sm font-bold text-amber">0 CTIT</div>
+            </div>
+            <button id="disconnectBtn" type="button" class="mt-1 w-full rounded-md px-3 py-2 text-left font-mono text-xs font-semibold text-amber-hi transition-colors hover:bg-amber/10">Disconnect wallet</button>
+          </div>
+        </div>
+      </div>
+      <!-- Mobile menu trigger -->
+      <button id="mobileMenuBtn" type="button" aria-label="Open menu" aria-controls="mobile-menu" aria-expanded="false" class="flex shrink-0 items-center justify-center rounded-full bg-panel p-3 text-ink shadow-soft transition-colors hover:text-amber md:hidden">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Full Screen Mobile Menu Overlay -->
+  <nav id="mobile-menu" class="mobile-menu fixed inset-0 z-50 flex flex-col items-center justify-center gap-8 font-display text-2xl uppercase tracking-widest" aria-label="Mobile navigation" aria-hidden="true">
+    <a href="index.html" class="text-ink transition-colors hover:text-amber">Feed</a>
+    <a href="submit.html" class="text-ink transition-colors hover:text-amber">Submit</a>
+    <a href="organizations.html" class="text-ink transition-colors hover:text-amber">Organizations</a>
+    <a href="leaderboard.html" class="text-ink transition-colors hover:text-amber">Leaderboard</a>
+    <a href="network.html" class="text-ink transition-colors hover:text-amber">Network</a>
+    <button id="mobileMenuClose" type="button" aria-label="Close menu" class="absolute right-5 top-5 flex h-12 w-12 items-center justify-center rounded-full text-mute transition-colors hover:bg-raised hover:text-ink">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </nav>
+
+  
+
+  <div class="flex min-h-0 w-full max-w-full flex-1 gap-4 sm:gap-6">
+    <!-- Bento Sidebar -->
+    <aside class="rail relative z-40 hidden h-full shrink-0 flex-col gap-4 md:flex sm:gap-6" aria-label="Primary">
+      <nav class="flex flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-2xl bg-panel p-4 py-6 shadow-warm">
+        <a href="index.html" class="nav-link">
+          <svg class="shrink-0" width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1 8.5H4.5L6 4L9 13L10.5 8.5H15" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="rail-label">Feed</span>
+        </a>
+        <a href="submit.html" class="nav-link">
+          <svg class="shrink-0" width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.5 1.5H3.5C2.94772 1.5 2.5 1.94772 2.5 2.5V13.5C2.5 14.0523 2.94772 14.5 3.5 14.5H12.5C13.0523 14.5 13.5 14.0523 13.5 13.5V5.5L9.5 1.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M9.5 1.5V5.5H13.5" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 8V12M6 10H10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          <span class="rail-label">Submit</span>
+        </a>
+        <a href="organizations.html" class="nav-link">
+          <svg class="shrink-0" width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.5" y="4.5" width="7" height="10" stroke="currentColor" stroke-width="1.2"/><rect x="9.5" y="7.5" width="4" height="7" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 7H5.5M4.5 9.5H5.5M4.5 12H5.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+          <span class="rail-label">Organizations</span>
+        </a>
+        <a href="leaderboard.html" class="nav-link">
+          <svg class="shrink-0" width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 13.5V9M7 13.5V5M11.5 13.5V2.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <span class="rail-label">Leaderboard</span>
+        </a>
+        <a href="network.html" class="nav-link">
+          <svg class="shrink-0" width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="4" cy="4" r="2" stroke="currentColor" stroke-width="1.2"/><circle cx="4" cy="12" r="2" stroke="currentColor" stroke-width="1.2"/><circle cx="12" cy="8" r="2" stroke="currentColor" stroke-width="1.2"/><path d="M5.7 5.1L10.3 7.2M5.7 10.9L10.3 8.8" stroke="currentColor" stroke-width="1.1"/></svg>
+          <span class="rail-label">Network</span>
+        </a>
+      </nav>
+
+      <div class="relative flex min-h-[176px] shrink-0 flex-col justify-center overflow-hidden rounded-2xl bg-panel p-4 shadow-warm sm:p-6">
+        <!-- Collapsed preview -->
+        <div class="rail-preview pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5" aria-hidden="true">
+          <div class="text-center">
+            <div class="font-mono text-xs font-bold text-ink">3</div>
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-faint">Quorum</div>
+          </div>
+          <div class="text-center">
+            <div class="font-mono text-xs font-bold text-ink">≥60%</div>
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-faint">Approval</div>
+          </div>
+          <div class="text-center">
+            <div class="font-mono text-xs font-bold text-amber">10</div>
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-faint">CTIT reward</div>
+          </div>
+        </div>
+
+        <!-- Expanded view -->
+        <div class="rail-expanded">
+          <div class="mb-3 px-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-faint">Live rule</div>
+          <div class="w-full rounded-xl bg-raised p-4 font-mono text-[11px] leading-relaxed text-mute">
+            Quorum <span class="font-semibold text-ink">3</span> votes<br/>
+            Approval <span class="font-semibold text-ink">≥60%</span><br/>
+            Reward <span class="font-semibold text-ink">10 CTIT</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Bento Main Content -->
+    <main class="app-main relative min-h-0 min-w-0 flex-1 overflow-y-auto rounded-2xl bg-panel p-4 shadow-warm sm:p-8 lg:p-10">
+      <div class="mb-8">
+        <div class="eyebrow eyebrow-accent mb-3">Architecture</div>
+        <h1 class="mb-4 break-words font-display text-3xl font-bold uppercase tracking-widest text-ink sm:text-5xl"><span class="hl">Network.</span></h1>
+        <p class="max-w-xl text-[15px] leading-relaxed text-mute sm:text-base">What actually holds state where, and why the backend is never the source of truth for a submission or a vote.</p>
+      </div>
+
+      <div class="space-y-5 sm:space-y-6">
+
+        <!-- Network Activity Chart -->
+        <div class="bento-card rounded-2xl p-5 sm:p-6">
+          <div class="eyebrow mb-4">Network activity</div>
+          <div class="h-64 w-full rounded-xl bg-panel p-3 sm:p-4">
+            <canvas id="networkActivityChart" role="img" aria-label="Line chart of threat submissions over the last seven days"></canvas>
+          </div>
+        </div>
+
+        <!-- Deployment -->
+        <div class="bento-card rounded-2xl p-5 sm:p-6">
+          <div class="eyebrow mb-4">Deployment</div>
+          <div id="chainInfoCard" class="rounded-xl bg-panel p-5 sm:p-6">
+            <div class="redact h-4 w-48"></div>
+          </div>
+        </div>
+
+        <!-- Write Path -->
+        <div class="bento-card rounded-2xl p-5 sm:p-6">
+          <div class="eyebrow mb-4">Write path</div>
+          <div class="mb-4 flex w-full flex-col items-stretch gap-2 text-xs lg:flex-row lg:gap-0">
+            <div class="min-w-0 flex-1 rounded-xl bg-panel p-5">
+              <div class="mb-2 font-mono font-semibold uppercase tracking-wider text-amber">01 · Frontend</div>
+              <div class="break-anywhere font-mono text-mute">POST /api/submissions/prepare</div>
+            </div>
+            <div class="flex shrink-0 items-center justify-center py-1 text-faint lg:px-2.5 lg:py-0" aria-hidden="true">
+              <svg class="rotate-90 lg:rotate-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </div>
+            <div class="min-w-0 flex-1 rounded-xl bg-panel p-5">
+              <div class="mb-2 font-mono font-semibold uppercase tracking-wider text-amber">02 · Backend</div>
+              <div class="break-anywhere font-mono text-mute">Build STIX · encrypt · pin to IPFS</div>
+            </div>
+            <div class="flex shrink-0 items-center justify-center py-1 text-faint lg:px-2.5 lg:py-0" aria-hidden="true">
+              <svg class="rotate-90 lg:rotate-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </div>
+            <div class="min-w-0 flex-1 rounded-xl bg-panel p-5">
+              <div class="mb-2 font-mono font-semibold uppercase tracking-wider text-amber">03 · Wallet</div>
+              <div class="break-anywhere font-mono text-mute">Sign submitThreat(cid, hash)</div>
+            </div>
+            <div class="flex shrink-0 items-center justify-center py-1 text-faint lg:px-2.5 lg:py-0" aria-hidden="true">
+              <svg class="rotate-90 lg:rotate-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </div>
+            <div class="min-w-0 flex-1 rounded-xl bg-panel p-5">
+              <div class="mb-2 font-mono font-semibold uppercase tracking-wider text-amber">04 · Backend</div>
+              <div class="break-anywhere font-mono text-mute">POST /confirm — index for fast reads</div>
+            </div>
+          </div>
+          <p class="text-xs leading-relaxed text-faint">The Flask backend never holds an org's private key. Only the CID and a keccak256 hash ever touch the chain — the payload itself lives in IPFS.</p>
+        </div>
+
+        <!-- Contracts -->
+        <div class="bento-card rounded-2xl p-5 sm:p-6">
+          <div class="eyebrow mb-4">Contracts</div>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="rounded-xl bg-panel p-5">
+              <div class="mb-1.5 font-mono text-sm font-semibold text-ink">CTIRegistry</div>
+              <p class="text-[13px] leading-relaxed text-mute">Permissioned org roster and role gating — <span class="text-faint">Analyst / Validator / Admin</span>. Wire to real KYC before granting membership.</p>
+            </div>
+            <div class="rounded-xl bg-panel p-5">
+              <div class="mb-1.5 font-mono text-sm font-semibold text-ink">CTIThreatIntel</div>
+              <p class="text-[13px] leading-relaxed text-mute">Stores <span class="break-anywhere font-mono text-xs text-faint">(ipfsCid, keccak256 hash, stixType)</span> per submission. Nothing bulky ever touches the chain.</p>
+            </div>
+            <div class="rounded-xl bg-panel p-5">
+              <div class="mb-1.5 font-mono text-sm font-semibold text-ink">CTIValidation</div>
+              <p class="text-[13px] leading-relaxed text-mute">Quorum-based peer voting — <span class="font-semibold text-amber">3 votes</span>, <span class="font-semibold text-amber">60%</span> approval — finalizes status and triggers rewards.</p>
+            </div>
+            <div class="rounded-xl bg-panel p-5">
+              <div class="mb-1.5 font-mono text-sm font-semibold text-ink">CTIToken</div>
+              <p class="text-[13px] leading-relaxed text-mute">ERC-20 reward token. Minted only by CTIValidation — <span class="font-semibold text-teal">10 CTIT</span> per validated submission.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Privacy Primitives -->
+        <div class="bento-card rounded-2xl p-5 sm:p-6">
+          <div class="eyebrow mb-4">Privacy primitives</div>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div class="rounded-xl bg-panel p-5">
+              <div class="mb-3 flex items-center gap-2">
+                <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-raised text-amber">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                <span class="tlp tlp-amber"><span class="sq" aria-hidden="true"></span>TLP:AMBER</span>
+              </div>
+              <div class="mb-1.5 font-mono text-sm font-semibold text-ink">Attribute-gated encryption</div>
+              <p class="text-[13px] leading-relaxed text-mute">AES-256-GCM envelope encryption keyed per attribute, without a pairing-crypto dependency.</p>
+              <blockquote class="quote">“Only Banking-sector orgs can read this.”</blockquote>
+            </div>
+            <div class="rounded-xl bg-panel p-5">
+              <div class="mb-3 flex items-center gap-2">
+                <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-raised text-amber">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.8 12.2L20 3M16.5 6.5l3 3M13.5 9.5l2.5 2.5"/></svg>
+                </span>
+              </div>
+              <div class="mb-1.5 font-mono text-sm font-semibold text-ink">Schnorr ZK proofs</div>
+              <p class="text-[13px] leading-relaxed text-mute">Fiat-Shamir non-interactive identification — an org proves it holds a credential without revealing it.</p>
+            </div>
+            <div class="rounded-xl bg-panel p-5">
+              <div class="mb-3 flex items-center gap-2">
+                <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-raised text-amber">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>
+                </span>
+              </div>
+              <div class="mb-1.5 font-mono text-sm font-semibold text-ink">Crypto-shredding</div>
+              <p class="text-[13px] leading-relaxed text-mute">Erasing the AES key orphans the IPFS ciphertext forever — GDPR erasure without rewriting immutable history.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+<script src="assets/shared.js"></script>
+  <script>
+    async function loadChainInfoCard() {
+      const el = document.getElementById("chainInfoCard");
+      try {
+        const res = await fetch(`${API_BASE}/api/chain-info`);
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          const message = CTI.escapeHtml(data.error || "Contracts not deployed yet.");
+          el.innerHTML = `<p class="text-[13px] leading-relaxed text-mute">${message} <span class="font-mono text-xs text-faint">Run <code>npm run deploy:local</code>.</span></p>`;
+          return;
+        }
+        const info = await res.json();
+        const network = CTI.escapeHtml(info.network || "Connected");
+        el.innerHTML = `
+      <div class="mb-4 flex items-center gap-2.5">
+        <span class="h-2 w-2 shrink-0 rounded-full bg-teal" aria-hidden="true"></span>
+        <span class="break-anywhere min-w-0 font-mono text-xs font-semibold text-ink">Connected to ${network}</span>
+      </div>
+      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        ${Object.entries(info.contracts || {}).map(([name, c]) => `
+          <div class="flex items-center justify-between gap-3 rounded-lg bg-raised px-3.5 py-2.5">
+            <span class="break-anywhere font-mono text-xs text-ink">${CTI.escapeHtml(name)}</span>
+            <span class="shrink-0 font-mono text-[11px] text-faint">${CTI.shortAddr(c.address)}</span>
+          </div>
+        `).join("")}
+      </div>`;
+      } catch {
+        el.innerHTML = `<p class="text-[13px] leading-relaxed text-mute">Backend unreachable at ${CTI.escapeHtml(API_BASE)}.</p>`;
+      }
+    }
+
+    loadChainInfoCard();
+
+    // Render Network Activity Chart
+    const ctx = document.getElementById('networkActivityChart');
+    if (ctx && typeof Chart !== "undefined") {
+      const C = {
+        ink: '#FBF4EF', mute: '#C9BAB1', faint: '#A7968B',
+        grid: '#2A231E', panel: '#1B1613', amber: '#FF751A', amberHi: '#FF9D5C',
+        font: "'Fira Code', ui-monospace, monospace",
+      };
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          datasets: [{
+            label: 'Threat Submissions',
+            data: [2, 5, 3, 8, 14, 6, 9],
+            borderColor: C.amber,
+            backgroundColor: (context) => {
+              const chart = context.chart;
+              const area = chart.chartArea;
+              if (!area) return 'rgba(255, 117, 26, 0.12)';
+              const g = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+              g.addColorStop(0, 'rgba(255, 117, 26, 0.32)');
+              g.addColorStop(0.5, 'rgba(255, 157, 92, 0.13)');
+              g.addColorStop(1, 'rgba(255, 117, 26, 0)');
+              return g;
+            },
+            borderWidth: 2,
+            pointBackgroundColor: C.panel,
+            pointBorderColor: C.amber,
+            pointHoverBackgroundColor: C.amber,
+            pointBorderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 5,
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: reduced ? false : { duration: 500, easing: 'easeOutQuart' },
+          interaction: { intersect: false, mode: 'index' },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: C.panel, titleColor: C.ink, bodyColor: C.mute,
+              borderColor: C.grid, borderWidth: 1, padding: 10, cornerRadius: 8,
+              displayColors: false,
+              titleFont: { family: C.font, size: 12, weight: '600' },
+              bodyFont: { family: C.font, size: 12, weight: '500' },
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: C.grid, drawTicks: false },
+              border: { display: false },
+              ticks: { color: C.faint, font: { family: C.font, size: 11, weight: '500' } }
+            },
+            y: {
+              grid: { color: C.grid, drawTicks: false },
+              border: { display: false },
+              ticks: { color: C.faint, font: { family: C.font, size: 11, weight: '500' }, stepSize: 5 }
+            }
+          }
+        }
+      });
+    }
+  </script>
+
+</body>
+
+</html>

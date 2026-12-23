@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Leaderboard · CTI Network</title>
+  <meta name="description" content="Organization reputation ranked by Wilson score from the immutable on-chain vote log." />
+  <meta name="theme-color" content="#0F0C0A" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="CTI Network" />
+  <meta property="og:title" content="Leaderboard · CTI Network" />
+  <meta property="og:description" content="Organization reputation ranked by Wilson score from the immutable on-chain vote log." />
+  <meta property="og:image" content="assets/preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="CTI Network — threat intelligence validated by quorum" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Leaderboard · CTI Network" />
+  <meta name="twitter:description" content="Organization reputation ranked by Wilson score from the immutable on-chain vote log." />
+  <meta name="twitter:image" content="assets/preview.png" />
+  <meta name="twitter:image:alt" content="CTI Network — threat intelligence validated by quorum" />
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.1/dist/ethers.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="assets/tailwind.css" />
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body class="app-shell bg-base text-ink font-sans antialiased p-4 sm:p-6 lg:p-8 flex flex-col gap-4 sm:gap-6">
+  <!-- Top Nav Pills -->
+        <header class="relative z-30 flex w-full max-w-full items-center justify-between gap-2">
+    <a href="index.html" class="flex shrink-0 items-center gap-2 rounded-full bg-panel px-4 py-3 shadow-soft transition-colors hover:bg-raised sm:px-6" aria-label="CTI Network home">
+      <svg class="h-5 w-5 shrink-0 text-amber sm:h-6 sm:w-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="10" stroke="currentColor" stroke-width="2"/>
+        <path d="M7 12L10 15L17 8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="hidden font-display text-sm font-bold uppercase tracking-tight text-ink sm:block sm:text-lg">CTI Network</span>
+    </a>
+    <div class="flex min-w-0 shrink items-center gap-2">
+      <!-- Wallet dropdown -->
+      <div id="walletContainer" class="relative min-w-0 shrink">
+        <button id="connectBtn" type="button" aria-haspopup="true" aria-expanded="false" class="btn btn-primary min-w-0 px-3.5 py-3 text-[11px] sm:px-6 sm:text-xs">
+          <span id="connectBtnText">Connect Wallet</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div id="walletDropdown" class="popover absolute right-0 z-50 mt-2 hidden w-64 rounded-xl p-4">
+          <div class="flex flex-col gap-3">
+            <div>
+              <div class="mb-1 font-mono text-[10px] uppercase tracking-wider text-faint">Wallet</div>
+              <div id="dd-addr" class="break-anywhere font-mono text-sm text-ink">--</div>
+            </div>
+            <div>
+              <div class="mb-1 font-mono text-[10px] uppercase tracking-wider text-faint">Role</div>
+              <div id="dd-role" class="font-mono text-sm text-teal">--</div>
+            </div>
+            <div>
+              <div class="mb-1 font-mono text-[10px] uppercase tracking-wider text-faint">Balance</div>
+              <div id="dd-balance" class="font-mono text-sm font-bold text-amber">0 CTIT</div>
+            </div>
+            <button id="disconnectBtn" type="button" class="mt-1 w-full rounded-md px-3 py-2 text-left font-mono text-xs font-semibold text-amber-hi transition-colors hover:bg-amber/10">Disconnect wallet</button>
+          </div>
+        </div>
+      </div>
+      <!-- Mobile menu trigger -->
+      <button id="mobileMenuBtn" type="button" aria-label="Open menu" aria-controls="mobile-menu" aria-expanded="false" class="flex shrink-0 items-center justify-center rounded-full bg-panel p-3 text-ink shadow-soft transition-colors hover:text-amber md:hidden">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Full Screen Mobile Menu Overlay -->
+  <nav id="mobile-menu" class="mobile-menu fixed inset-0 z-50 flex flex-col items-center justify-center gap-8 font-display text-2xl uppercase tracking-widest" aria-label="Mobile navigation" aria-hidden="true">
+    <a href="index.html" class="text-ink transition-colors hover:text-amber">Feed</a>
+    <a href="submit.html" class="text-ink transition-colors hover:text-amber">Submit</a>
+    <a href="organizations.html" class="text-ink transition-colors hover:text-amber">Organizations</a>
+    <a href="leaderboard.html" class="text-ink transition-colors hover:text-amber">Leaderboard</a>
+    <a href="network.html" class="text-ink transition-colors hover:text-amber">Network</a>
+    <button id="mobileMenuClose" type="button" aria-label="Close menu" class="absolute right-5 top-5 flex h-12 w-12 items-center justify-center rounded-full text-mute transition-colors hover:bg-raised hover:text-ink">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </nav>
+
+  
+
+  <div class="flex min-h-0 w-full max-w-full flex-1 gap-4 sm:gap-6">
+            <!-- Bento Sidebar -->
+    <aside class="rail relative z-40 hidden h-full shrink-0 flex-col gap-4 md:flex sm:gap-6" aria-label="Primary">
+      <nav class="flex flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-2xl bg-panel p-4 py-6 shadow-warm">
+        <a href="index.html" class="nav-link">
+          <svg class="shrink-0" width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1 8.5H4.5L6 4L9 13L10.5 8.5H15" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="rail-label">Feed</span>
+        </a>
+        <a href="submit.html" class="nav-link">
+          <svg class="shrink-0" width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.5 1.5H3.5C2.94772 1.5 2.5 1.94772 2.5 2.5V13.5C2.5 14.0523 2.94772 14.5 3.5 14.5H12.5C13.0523 14.5 13.5 14.0523 13.5 13.5V5.5L9.5 1.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M9.5 1.5V5.5H13.5" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 8V12M6 10H10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          <span class="rail-label">Submit</span>
+        </a>
+        <a href="organizations.html" class="nav-link">
+          <svg class="shrink-0" width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.5" y="4.5" width="7" height="10" stroke="currentColor" stroke-width="1.2"/><rect x="9.5" y="7.5" width="4" height="7" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 7H5.5M4.5 9.5H5.5M4.5 12H5.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+          <span class="rail-label">Organizations</span>
+        </a>
+        <a href="leaderboard.html" class="nav-link">
+          <svg class="shrink-0" width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 13.5V9M7 13.5V5M11.5 13.5V2.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <span class="rail-label">Leaderboard</span>
+        </a>
+        <a href="network.html" class="nav-link">
+          <svg class="shrink-0" width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="4" cy="4" r="2" stroke="currentColor" stroke-width="1.2"/><circle cx="4" cy="12" r="2" stroke="currentColor" stroke-width="1.2"/><circle cx="12" cy="8" r="2" stroke="currentColor" stroke-width="1.2"/><path d="M5.7 5.1L10.3 7.2M5.7 10.9L10.3 8.8" stroke="currentColor" stroke-width="1.1"/></svg>
+          <span class="rail-label">Network</span>
+        </a>
+      </nav>
+
+      <div class="relative flex min-h-[176px] shrink-0 flex-col justify-center overflow-hidden rounded-2xl bg-panel p-4 shadow-warm sm:p-6">
+        <!-- Collapsed preview -->
+        <div class="rail-preview pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5" aria-hidden="true">
+          <div class="text-center">
+            <div class="font-mono text-xs font-bold text-ink">3</div>
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-faint">Quorum</div>
+          </div>
+          <div class="text-center">
+            <div class="font-mono text-xs font-bold text-ink">≥60%</div>
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-faint">Approval</div>
+          </div>
+          <div class="text-center">
+            <div class="font-mono text-xs font-bold text-amber">10</div>
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-faint">CTIT reward</div>
+          </div>
+        </div>
+
+        <!-- Expanded view -->
+        <div class="rail-expanded">
+          <div class="mb-3 px-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-faint">Live rule</div>
+          <div class="w-full rounded-xl bg-raised p-4 font-mono text-[11px] leading-relaxed text-mute">
+            Quorum <span class="font-semibold text-ink">3</span> votes<br/>
+            Approval <span class="font-semibold text-ink">≥60%</span><br/>
+            Reward <span class="font-semibold text-ink">10 CTIT</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Bento Main Content -->
+    <main class="app-main relative min-h-0 min-w-0 flex-1 overflow-y-auto rounded-2xl bg-panel p-4 shadow-warm sm:p-8 lg:p-10">
+      <div class="mb-8">
+        <div class="eyebrow eyebrow-accent mb-3">Standing</div>
+        <h1 class="mb-4 break-words font-display text-3xl font-bold uppercase tracking-widest text-ink sm:text-5xl">Reputation<br/><span class="hl">Leaderboard.</span></h1>
+        <p class="max-w-xl text-[15px] leading-relaxed text-mute sm:text-base">Ranked by Wilson score — a conservative confidence bound, not a raw approval ratio, so a single lucky vote can't outrank a long validated track record.</p>
+      </div>
+
+      <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_300px]">
+        <div class="flex min-w-0 flex-col gap-6">
+          <div class="bento-card rounded-2xl p-5 sm:p-6">
+            <div class="eyebrow mb-4">Top token holders</div>
+            <div class="h-56 w-full rounded-xl bg-panel p-2 sm:p-4">
+              <canvas id="tokenChart" aria-label="Bar chart of CTIT balances for the top four holders" role="img"></canvas>
+            </div>
+          </div>
+          <div class="bento-card table-wrap rounded-2xl">
+            <table class="data-table text-sm">
+              <thead>
+                <tr class="eyebrow">
+                  <th scope="col" class="w-12 px-4 py-3 text-left font-semibold sm:px-5 sm:py-4">Rank</th>
+                  <th scope="col" class="px-4 py-3 text-left font-semibold sm:px-5 sm:py-4">Org</th>
+                  <th scope="col" class="px-4 py-3 text-left font-semibold sm:px-5 sm:py-4">Wilson score</th>
+                  <th scope="col" class="hidden px-4 py-3 text-right font-semibold sm:table-cell sm:px-5 sm:py-4">Validated</th>
+                  <th scope="col" class="hidden px-4 py-3 text-right font-semibold sm:table-cell sm:px-5 sm:py-4">Rejected</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside class="bento-card space-y-4 rounded-2xl p-5">
+          <div class="eyebrow">Reading the score</div>
+          <p class="text-[13px] leading-relaxed text-mute">The bar is the Wilson lower bound; the faint tick is the raw approval ratio. The gap between them is how much the score is discounting for a thin sample.</p>
+          <div class="flex items-center gap-3">
+            <div class="relative h-2 flex-1 overflow-hidden rounded-full bg-panel"><div class="absolute inset-y-0 left-0 bg-amber" style="width:62%"></div><div class="absolute inset-y-0 w-[2px] bg-ink/70" style="left:74%"></div></div>
+            <span class="font-mono text-[11px] text-faint">example</span>
+          </div>
+          <p class="pt-1 text-xs leading-relaxed text-faint">Computed off-chain in <code>reputation.py</code> from the immutable on-chain vote log — nothing here is self-reported.</p>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+<script src="assets/shared.js"></script>
+<script>
+async function loadLeaderboard() {
+  const body = document.getElementById("leaderboardBody");
+  body.innerHTML = `<tr><td colspan="5" class="p-4"><div class="redact h-4 w-full"></div></td></tr>`;
+
+  let rows, orgs;
+  try {
+    [rows, orgs] = await Promise.all([
+      fetch(`${API_BASE}/api/reputation/leaderboard`).then(r => r.json()),
+      fetch(`${API_BASE}/api/orgs`).then(r => r.json()).catch(() => []),
+    ]);
+  } catch {
+    body.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-xs text-mute">Backend unreachable at ${CTI.escapeHtml(API_BASE)}.</td></tr>`;
+    return;
+  }
+
+  if (!Array.isArray(rows) || rows.length === 0) {
+    body.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-xs text-mute">No reputation data yet — scores appear once submissions reach quorum.</td></tr>`;
+    return;
+  }
+
+  const nameByAddr = {};
+  (Array.isArray(orgs) ? orgs : []).forEach(o => { nameByAddr[o.wallet_address] = o.name; });
+
+  body.innerHTML = rows.map((r, i) => {
+    const total = r.validated_count + r.rejected_count;
+    const ratio = total ? r.validated_count / total : 0;
+    const score = Math.max(0, Math.min(1, r.wilson_score));
+    const orgName = CTI.escapeHtml(nameByAddr[r.wallet_address] || "Unregistered org");
+    return `
+    <tr class="transition-colors hover:bg-raised-2">
+      <td class="px-4 py-3.5 font-mono text-xs text-faint sm:px-5 sm:py-4">${i + 1}</td>
+      <td class="cell-primary px-4 py-3.5 sm:px-5 sm:py-4">
+        <div class="break-anywhere text-sm font-semibold text-ink">${orgName}</div>
+        <div class="mt-0.5 font-mono text-[10px] text-faint">${CTI.shortAddr(r.wallet_address)}</div>
+      </td>
+      <td class="cell-score px-4 py-3.5 sm:px-5 sm:py-4" data-label="Wilson score">
+        <div class="flex max-w-[180px] items-center gap-2.5">
+          <div class="relative h-1.5 flex-1 overflow-hidden rounded-full bg-panel">
+            <div class="absolute inset-y-0 left-0 bg-neon" style="width:${(score * 100).toFixed(0)}%"></div>
+            <div class="absolute inset-y-0 w-[2px] bg-ink/70" style="left:${(ratio * 100).toFixed(0)}%"></div>
+          </div>
+          <span class="w-11 text-right font-mono text-xs font-semibold text-ink">${score.toFixed(3)}</span>
+        </div>
+      </td>
+      <td class="cell-hide hidden px-4 py-3.5 text-right font-mono text-xs text-teal sm:table-cell sm:px-5 sm:py-4">${r.validated_count}</td>
+      <td class="cell-hide hidden px-4 py-3.5 text-right font-mono text-xs text-rose sm:table-cell sm:px-5 sm:py-4">${r.rejected_count}</td>
+    </tr>`;
+  }).join("");
+}
+
+async function loadTokenChart() {
+  const ctx = document.getElementById('tokenChart');
+  if (!ctx || typeof Chart === "undefined") return;
+
+  const C = {
+    ink: '#FBF4EF', mute: '#C9BAB1', faint: '#A7968B',
+    grid: '#2A231E', panel: '#1B1613', amber: '#FF751A', amberHi: '#FF9D5C',
+    font: "'Fira Code', ui-monospace, monospace",
+  };
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Since we don't have a direct endpoint for all balances yet, we'll mock top holders for visual demo
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['SecOps', 'Fin-ISAC', 'GlobalBank', 'ThreatIntel Co'],
+      datasets: [{
+        label: 'CTIT Balance',
+        data: [150, 90, 60, 20],
+        backgroundColor: C.amber,
+        hoverBackgroundColor: C.amberHi,
+        borderRadius: 6,
+        borderSkipped: false,
+        barThickness: 18
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: reduced ? false : { duration: 450, easing: 'easeOutQuart' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: C.panel, titleColor: C.ink, bodyColor: C.mute,
+          borderColor: C.grid, borderWidth: 1, padding: 10, cornerRadius: 8,
+          displayColors: false,
+          titleFont: { family: C.font, size: 12, weight: '600' },
+          bodyFont: { family: C.font, size: 12, weight: '500' },
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: C.grid, drawTicks: false },
+          border: { display: false },
+          ticks: { color: C.faint, font: { family: C.font, size: 11, weight: '500' } }
+        },
+        y: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { color: C.ink, font: { family: C.font, size: 12, weight: '600' } }
+        }
+      }
+    }
+  });
+}
+
+loadLeaderboard();
+loadTokenChart();
+</script>
+
+</body>
+</html>

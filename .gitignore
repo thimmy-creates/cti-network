@@ -1,0 +1,21 @@
+# Secrets / local env
+.env
+.env.*
+!.env.example
+
+# Python
+backend/venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+backend/*.db
+backend/key_vault.json
+scripts/.sepolia-demo-wallets.json
+
+# Node / Hardhat build output
+node_modules/
+artifacts/
+cache/
+coverage/
+coverage.json
+typechain-types/

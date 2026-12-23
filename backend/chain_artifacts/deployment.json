@@ -1,0 +1,10 @@
+{
+  "network": "sepolia",
+  "deployer": "0x3EDba4ba7Bdc55cDd0285233E63D64e8D2229e18",
+  "contracts": {
+    "CTIToken": "0x92E0c9BBbdf00aea11526f007941852cB06cfBcB",
+    "CTIRegistry": "0x556F507Cf832c29aA1328262928720E08d154835",
+    "CTIThreatIntel": "0x11C223184D675caA84FA79637ca2351b43a010D2",
+    "CTIValidation": "0xe73c7b9856A3022C8bDEFB2c4E7031283E96d81B"
+  }
+}

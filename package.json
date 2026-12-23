@@ -1,0 +1,27 @@
+{
+  "name": "cti-sharing-network",
+  "version": "1.0.0",
+  "description": "Decentralized Cyber Threat Intelligence Sharing Network - contracts",
+  "scripts": {
+    "compile": "hardhat compile",
+    "css:build": "tailwindcss -i frontend/assets/tailwind-input.css -o frontend/assets/tailwind.css --minify",
+    "css:watch": "tailwindcss -i frontend/assets/tailwind-input.css -o frontend/assets/tailwind.css --watch",
+    "serve:frontend": "python -m http.server 8000 --directory frontend",
+    "node": "hardhat node",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost",
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia",
+    "seed:local": "hardhat run scripts/seed.js --network localhost",
+    "demo:sepolia:setup": "hardhat run scripts/sepolia-setup.js --network sepolia",
+    "demo:sepolia": "hardhat run scripts/sepolia-e2e.js --network sepolia",
+    "test": "hardhat test"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "hardhat": "^2.22.0",
+    "tailwindcss": "^3.4.0"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.0.0",
+    "dotenv": "^16.4.0"
+  }
+}
