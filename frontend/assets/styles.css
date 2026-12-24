@@ -49,10 +49,12 @@ body {
   font-feature-settings: "tnum" 1;
   font-weight: 500;
   overscroll-behavior: none;
+  transition: padding-bottom 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body.scrolled {
+  padding-bottom: 0 !important;
 }
 
-/* Fixed app frame that follows the small viewport so mobile chrome cannot
-   make the page jump. */
 .app-shell {
   height: 100vh;
   height: 100svh;
@@ -162,46 +164,88 @@ code, kbd, samp, pre, .font-mono {
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
   overflow-x: clip;
+  transition: border-bottom-left-radius 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              border-bottom-right-radius 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body.scrolled .app-main {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }
 .sidebar {
   min-height: 0;
 }
 
 /* ---------- Nav rail ----------
-   Responsive by breakpoint, never animated by width: compact icon rail on
-   md/lg, full labelled rail on xl. This keeps every animation on the page
-   to transform/opacity and avoids layout thrash on hover. */
+   Consistent icon-only rail across all pages and desktop widths.
+   Expands on hover/focus in front of the main content to reveal page names. */
 .rail {
   width: 6rem;
   flex: none;
+  gap: 0.75rem;
+  transition: padding-bottom 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body.scrolled .rail {
+  padding-bottom: 1rem;
+}
+@media (min-width: 640px) {
+  body.scrolled .rail { padding-bottom: 1.5rem; }
+}
+@media (min-width: 1024px) {
+  body.scrolled .rail { padding-bottom: 2rem; }
+}
+.rail > nav {
+  overflow: hidden;
+  padding: 0.5rem 0.625rem;
+  gap: 0.25rem;
+  justify-content: space-evenly;
+}
+.rail > div {
+  min-height: 112px;
+  padding: 0.85rem;
+}
+.rail > nav,
+.rail > div {
+  width: 6rem;
+  transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+}
+.rail:hover > nav,
+.rail:hover > div,
+.rail:focus-within > nav,
+.rail:focus-within > div {
+  width: 15.5rem;
+  box-shadow: var(--shadow-pop), var(--shadow-warm);
 }
 .rail-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
+  opacity: 0;
+  transform: translateX(-6px);
+  pointer-events: none;
   white-space: nowrap;
-  border: 0;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rail:hover .rail-label,
+.rail:focus-within .rail-label {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+.rail-preview {
+  opacity: 1;
+  transition: opacity 0.16s ease;
 }
 .rail-expanded {
-  display: none;
+  opacity: 0;
+  pointer-events: none;
+  min-width: 12rem;
+  transition: opacity 0.18s ease;
 }
-@media (min-width: 1280px) {
-  .rail { width: 16rem; }
-  .rail-label {
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 0;
-    overflow: visible;
-    clip: auto;
-    white-space: normal;
-  }
-  .rail-preview { display: none; }
-  .rail-expanded { display: block; }
+.rail:hover .rail-preview,
+.rail:focus-within .rail-preview {
+  opacity: 0;
+}
+.rail:hover .rail-expanded,
+.rail:focus-within .rail-expanded {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 /* ---------- Tables (stacked on phones, no horizontal scroll) ---------- */
@@ -257,12 +301,12 @@ code, kbd, samp, pre, .font-mono {
 .nav-link {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.7rem;
+  justify-content: flex-start;
+  gap: 0.85rem;
   width: 100%;
-  padding: 0.72rem 0.75rem;
+  padding: 0.5rem 1.5625rem;
   border-radius: 12px;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.2;
   color: var(--faint);
@@ -270,8 +314,10 @@ code, kbd, samp, pre, .font-mono {
   white-space: nowrap;
   transition: color 0.18s ease, background-color 0.18s ease;
 }
-@media (min-width: 1280px) {
-  .nav-link { justify-content: flex-start; padding-inline: 0.9rem; }
+.rail .nav-link svg {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
 }
 .nav-link:hover { color: var(--ink); background: var(--raised); }
 .nav-link.active { color: var(--accent); background: var(--raised); }

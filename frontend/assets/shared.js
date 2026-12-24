@@ -244,33 +244,122 @@ const CTI = (() => {
       });
     }
 
-    // mark the active nav-link based on current filename
-    const here = location.pathname.split("/").pop() || "index.html";
-    document.querySelectorAll(".nav-link").forEach((a) => {
-      const target = a.getAttribute("href");
-      if (target === here) {
-        a.classList.add("active");
-        a.setAttribute("aria-current", "page");
-      }
-    });
-    // The mobile menu mirrors the rail, so it gets the same current-page state.
-    document.querySelectorAll("#mobile-menu a[href]").forEach((a) => {
-      if (a.getAttribute("href") === here) {
-        a.setAttribute("aria-current", "page");
-        a.classList.remove("text-ink");
-        a.classList.add("text-amber");
-      }
-    });
+    const updateActiveNav = () => {
+      const here = location.pathname.split("/").pop() || "index.html";
+      document.querySelectorAll(".nav-link").forEach((a) => {
+        const isHere = a.getAttribute("href") === here;
+        a.classList.toggle("active", isHere);
+        if (isHere) a.setAttribute("aria-current", "page");
+        else a.removeAttribute("aria-current");
+      });
+      document.querySelectorAll("#mobile-menu a[href]").forEach((a) => {
+        const isHere = a.getAttribute("href") === here;
+        a.classList.toggle("text-amber", isHere);
+        a.classList.toggle("text-ink", !isHere);
+        if (isHere) a.setAttribute("aria-current", "page");
+        else a.removeAttribute("aria-current");
+      });
+    };
+    updateActiveNav();
 
-    // Handle stretch-to-ground animation on scroll
+    // Handle stretch-to-ground animation on scroll inside <main>
     const mainContainer = document.querySelector("main");
     if (mainContainer) {
       mainContainer.addEventListener("scroll", () => {
-        if (mainContainer.scrollTop > 10) {
+        if (mainContainer.scrollTop > 18) {
           document.body.classList.add("scrolled");
-        } else {
+        } else if (mainContainer.scrollTop <= 2) {
           document.body.classList.remove("scrolled");
         }
+      }, { passive: true });
+    }
+
+    // Soft navigation between pages so the header, sidebar, and wallet stay mounted
+    const ensureScript = (src) => {
+      const existing = Array.from(document.scripts).find((s) => s.src === src);
+      if (existing) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    };
+
+    let navToken = 0;
+    const navigateTo = async (url, { push = true } = {}) => {
+      const token = ++navToken;
+      try {
+        const res = await fetch(url, { credentials: "same-origin" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const html = await res.text();
+        if (token !== navToken) return;
+
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const nextMain = doc.querySelector("main.app-main");
+        const currMain = document.querySelector("main.app-main");
+        if (!nextMain || !currMain) {
+          window.location.href = url;
+          return;
+        }
+
+        // Load any external head scripts required by the target page (e.g. Chart.js)
+        const headScripts = Array.from(doc.head.querySelectorAll("script[src]")).map((s) => s.src);
+        await Promise.all(headScripts.map(ensureScript));
+        if (token !== navToken) return;
+
+        document.title = doc.title;
+        currMain.innerHTML = nextMain.innerHTML;
+        currMain.scrollTop = 0;
+        document.body.classList.remove("scrolled");
+
+        if (push) history.pushState({ url }, "", url);
+        updateActiveNav();
+        setMenuOpen(false);
+
+        // Run inline page scripts in an isolated scope so top-level bindings don't collide
+        const inlineScripts = Array.from(doc.body.querySelectorAll("script:not([src])"));
+        for (const sc of inlineScripts) {
+          const runner = document.createElement("script");
+          runner.textContent = `(() => {\n${sc.textContent}\n})();`;
+          document.body.appendChild(runner);
+          runner.remove();
+        }
+      } catch (err) {
+        console.warn("Soft navigation failed, falling back to full load:", err);
+        window.location.href = url;
+      }
+    };
+
+    if (window.location.protocol !== "file:") {
+      document.addEventListener("click", (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const link = e.target.closest("a[href]");
+        if (!link) return;
+        if (link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
+        const href = link.getAttribute("href");
+        if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) return;
+
+        let targetUrl;
+        try {
+          targetUrl = new URL(link.href, window.location.href);
+        } catch {
+          return;
+        }
+        if (targetUrl.origin !== window.location.origin) return;
+        if (!targetUrl.pathname.endsWith(".html") && !targetUrl.pathname.endsWith("/")) return;
+
+        e.preventDefault();
+        if (targetUrl.href === window.location.href) {
+          setMenuOpen(false);
+          return;
+        }
+        navigateTo(targetUrl.href, { push: true });
+      });
+
+      window.addEventListener("popstate", () => {
+        navigateTo(window.location.href, { push: false });
       });
     }
     

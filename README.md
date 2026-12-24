@@ -184,7 +184,7 @@ before `assets/shared.js` loads. Allowed frontend origins are configured
 server-side via `CORS_ORIGINS` in `.env`. The default list includes `null`
 so double-clicking the HTML files (file://) also works, but serving over
 HTTP is the better workflow.
-
+ 
 ## Tests
 
 ```bash
